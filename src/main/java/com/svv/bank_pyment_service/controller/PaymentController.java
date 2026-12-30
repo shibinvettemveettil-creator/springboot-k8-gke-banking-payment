@@ -22,7 +22,7 @@ public class PaymentController {
     @GetMapping("/test")
     public String getOrderServiceTest()
     {
-        return orderServiceClient.getTest().toString();
+        return orderServiceClient.getTest();
     }
 }
 

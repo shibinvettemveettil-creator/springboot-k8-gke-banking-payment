@@ -15,11 +15,12 @@ public class OrderServiceClient {
         this.orderClient = orderClient;
     }
 
-    public Mono<String> getTest()
+    public String getTest()
     {
         return orderClient.get()
                 .uri("/test")
                 .retrieve()
-                .bodyToMono(String.class);
+                .bodyToMono(String.class)
+                .block();
     }
 }
