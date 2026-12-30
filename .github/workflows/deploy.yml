@@ -96,8 +96,8 @@ jobs:
       # Step 10: Deploy to Kubernetes
       - name: Deploy Payment Service
         run: |
-          kubectl apply -f k8s/payment-service-deployment.yaml
-          kubectl apply -f k8s/payment-service.yaml
+          kubectl apply -f k8s/deployment.yaml
+          kubectl apply -f k8s/service.yaml
 
           kubectl set image deployment/$DEPLOYMENT_NAME \
             $CONTAINER_NAME=$GAR_LOCATION-docker.pkg.dev/$PROJECT_ID/$GAR_REPOSITORY/$IMAGE_NAME:$GITHUB_SHA
