@@ -1,0 +1,69 @@
+
+name: Rollback Payment Service Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: "Deployment revision to roll back to (leave empty for previous revision)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Authenticate to Google Cloud
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      # Step 2: Set up Google Cloud SDK
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      # Step 3: Connect to GKE cluster
+      - name: Connect to GKE cluster
+        uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: banking-k8-cluster
+          location: europe-west2
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      # Step 4: Show deployment history
+      - name: Show deployment history
+        run: |
+          kubectl rollout history deployment/payment-service
+
+      # Step 5: Rollback deployment
+      - name: Rollback deployment
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: |
+          if [ -n "$REVISION" ]; then
+            echo "Rolling back to revision $REVISION"
+            kubectl rollout undo deployment/payment-service \
+              --to-revision="$REVISION"
+          else
+            echo "Rolling back to previous revision"
+            kubectl rollout undo deployment/payment-service
+          fi
+
+      # Step 6: Verify rollback
+      - name: Verify rollback
+        run: |
+          kubectl rollout status deployment/payment-service \
+            --timeout=180s
+
+          kubectl get pods -l app=payment-service
+
+          kubectl get services payment-service
